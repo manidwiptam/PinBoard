@@ -92,8 +92,3 @@ python -m unittest discover -s tests -v
 cd ..
 npm --prefix frontend run build
 ```
-
----
-
-## Documentation
-See [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) for the complete architecture, database schema, REST API reference, and security design.
