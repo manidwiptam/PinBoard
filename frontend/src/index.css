@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Natural green corkboard texture */
+.corkboard-surface {
+  background-color: #244d38;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0),
+    radial-gradient(rgba(0, 0, 0, 0.14) 1px, transparent 0),
+    radial-gradient(ellipse at center, rgba(46, 102, 72, 0.45) 0%, rgba(21, 50, 35, 0.85) 100%);
+  background-size: 18px 18px, 24px 24px, 100% 100%;
+  background-position: 0 0, 9px 9px, 0 0;
+}
+
+/* Subtle wooden frame around the corkboard */
+.corkboard-frame {
+  border: 10px solid #5c3a21;
+  box-shadow:
+    inset 0 4px 16px rgba(0, 0, 0, 0.45),
+    0 10px 28px rgba(0, 0, 0, 0.25);
+}
