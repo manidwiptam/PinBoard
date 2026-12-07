@@ -10,7 +10,7 @@ PinBoard is a full-stack web application modeled after a traditional college gre
 
 - **Digital Green Corkboard UI:** Natural green corkboard texture, wooden frame, pastel sticky-note cards (`yellow`, `pink`, `blue`, `cream`), subtle rotations, and pushpin decorations.
 - **Role-Based Access Control (RBAC):** Separate Student and Admin/Teacher roles enforced on the Flask backend via JWT and `@admin_required`.
-- **Secure Admin Provisioning & Invitations:** Initial administrator provisioned via backend CLI bootstrap (`.env`), plus single-use, expiring invitation links for additional Admins/Teachers.
+- **Secure Admin Provisioning & Invitations:** Initial administrator provisioned via backend CLI bootstrap, plus single-use, expiring invitation links for additional Admins/Teachers.
 - **Drag-and-Drop Positioning:** Admins can freely position notices anywhere on the board using `@dnd-kit/core` with `(pos_x, pos_y)` persisted in MySQL.
 - **Academic-Year Visibility:** Notices target `1st`–`4th Year` or `All Years`; students only see notices intended for their enrolled year.
 - **Automatic Archiving:** `APScheduler` background job sweeps expired notices to the Archive section every 60 seconds without requiring user traffic.
@@ -28,7 +28,7 @@ PinBoard is a full-stack web application modeled after a traditional college gre
 
 ---
 
-## Live Screenshots
+## Screenshots
 
 ### Welcome & Green Corkboard
 ![PinBoard Welcome Corkboard](docs/screenshots/welcome-board.png)
@@ -43,12 +43,12 @@ PinBoard is a full-stack web application modeled after a traditional college gre
 
 ---
 
-## Step-by-Step Execution Guide
+## Deployment & Setup Guide
 
 ### Prerequisites
 - **Python 3.10+**
 - **Node.js 18+** and **npm**
-- **MySQL Server** running locally (default `127.0.0.1:3306`)
+- **MySQL** database instance
 
 ### 1. Clone the Repository
 ```bash
@@ -57,64 +57,38 @@ cd PinBoard
 ```
 
 ### 2. Backend Setup
-Create and activate a Python virtual environment, then install dependencies:
-
-**Windows (PowerShell):**
-```powershell
-python -m venv backend/venv
-.\backend\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-```
-
-**macOS / Linux:**
+Create a Python virtual environment and install dependencies:
 ```bash
-python3 -m venv backend/venv
-source backend/venv/bin/activate
-pip install -r backend/requirements.txt
+python -m venv backend/venv
+# Windows: .\backend\venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+# macOS/Linux: ./backend/venv/bin/pip install -r backend/requirements.txt
 ```
 
 ### 3. Configure Environment Variables
-Copy `backend/.env.example` to `backend/.env`:
-```powershell
-Copy-Item backend\.env.example backend\.env
-```
-Edit `backend/.env` and set:
-- `SECRET_KEY` and `JWT_SECRET_KEY` (32+ character random strings)
-- `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`
-- `INITIAL_ADMIN_NAME`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_EMPLOYEE_ID`, `INITIAL_ADMIN_PASSWORD` (min 8 chars)
+Copy `backend/.env.example` to `backend/.env` and configure your database connection, application secrets, frontend origin, and initial administrator settings according to your environment.
 
-### 4. Initialize MySQL & Bootstrap Initial Admin
+Copy `frontend/.env.example` to `frontend/.env` and set your API base URL (and optional Firebase config if using push notifications).
+
+### 4. Initialize Database & Bootstrap Initial Admin
 Run from inside `backend/`:
-```powershell
-cd backend
-.\venv\Scripts\python.exe scripts\init_db.py
-.\venv\Scripts\python.exe scripts\bootstrap_admin.py
+```bash
+python scripts/init_db.py
+python scripts/bootstrap_admin.py
 ```
 
-### 5. Frontend Setup
-From the project root:
-```powershell
+### 5. Build Frontend & Start Services
+Install frontend packages and build for production:
+```bash
 npm --prefix frontend install
-```
-*(Optional)* Copy `frontend/.env.example` to `frontend/.env` if customizing `VITE_API_BASE_URL` or adding Firebase Web SDK credentials later.
-
-### 6. Run the Application
-Start the Flask API (from `backend/`):
-```powershell
-.\venv\Scripts\python.exe app.py
-```
-In a second terminal, start the Vite frontend (from project root):
-```powershell
-npm --prefix frontend run dev
+npm --prefix frontend run build
 ```
 
-Open **http://localhost:5173/** in your browser:
-- **Student Login / Register:** `/login` and `/register`
-- **Admin / Teacher Login:** `/admin/login`
+Start the backend API service (use a production WSGI server such as Gunicorn or Waitress in live deployments) and serve the built `frontend/dist/` assets via your web server or reverse proxy.
 
-### 7. Run Security & Build Verification
-```powershell
+### 6. Run Security & Build Verification
+```bash
 cd backend
-.\venv\Scripts\python.exe -m unittest discover -s tests -v
+python -m unittest discover -s tests -v
 cd ..
 npm --prefix frontend run build
 ```
