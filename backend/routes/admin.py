@@ -48,7 +48,7 @@ def get_invitations():
     base_url = _public_base_url()
     items = []
     for inv in list_invitations():
-        items.append({**inv, "invite_url": f"{base_url}/admin/invite/{inv['token']}"})
+        items.append({**inv, "invite_url": f"{base_url}/#/admin/invite/{inv['token']}"})
     return jsonify({"invitations": items}), 200
 
 
@@ -63,7 +63,7 @@ def generate_invitation():
             {
                 "invitation": {
                     **inv,
-                    "invite_url": f"{base_url}/admin/invite/{inv['token']}",
+                    "invite_url": f"{base_url}/#/admin/invite/{inv['token']}",
                 }
             }
         ),

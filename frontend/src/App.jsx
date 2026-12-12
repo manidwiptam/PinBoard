@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BrowserRouter, Link, Route, Routes, useNavigate } from "react-router-dom";
+import { HashRouter, Link, Route, Routes, useNavigate } from "react-router-dom";
 import { apiRequest } from "./api/client";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
@@ -174,7 +174,7 @@ function BoardView() {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <HashRouter>
         <div className="min-h-screen flex flex-col bg-[#13291e]">
           <Navbar />
           <Routes>
@@ -193,7 +193,7 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
           </Routes>
         </div>
-      </BrowserRouter>
+      </HashRouter>
     </AuthProvider>
   );
 }

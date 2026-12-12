@@ -25,11 +25,11 @@ self.addEventListener("notificationclick", (event) => {
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ("focus" in client) {
-          client.navigate("/notifications");
+          client.navigate("/#/notifications");
           return client.focus();
         }
       }
-      return clients.openWindow("/notifications");
+      return clients.openWindow("/#/notifications");
     })
   );
 });
