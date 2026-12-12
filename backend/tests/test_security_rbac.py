@@ -139,6 +139,32 @@ class SecurityRBACTests(unittest.TestCase):
         }
         self.assertEqual(self.client.get("/api/admin/invitations/exp-tok").status_code, 410)
 
+    @patch("routes.auth.update_user_password", return_value=True)
+    @patch("routes.auth.verify_password")
+    @patch("routes.auth.find_user_by_id")
+    def test_change_password_validation_and_success(self, mock_find, mock_verify, mock_update):
+        mock_find.return_value = self.student_y1
+        headers = {"Authorization": f"Bearer {self.student_token}"}
+
+        self.assertEqual(self.client.patch("/api/auth/password", json={}).status_code, 401)
+
+        mock_verify.return_value = False
+        res_bad = self.client.patch(
+            "/api/auth/password",
+            headers=headers,
+            json={"current_password": "wrong", "new_password": "newpassword1", "confirm_password": "newpassword1"},
+        )
+        self.assertEqual(res_bad.status_code, 401)
+
+        mock_verify.return_value = True
+        res_ok = self.client.patch(
+            "/api/auth/password",
+            headers=headers,
+            json={"current_password": "oldpassword", "new_password": "newpassword1", "confirm_password": "newpassword1"},
+        )
+        self.assertEqual(res_ok.status_code, 200)
+        mock_update.assert_called_once_with("10", "newpassword1")
+
 
 if __name__ == "__main__":
     unittest.main()

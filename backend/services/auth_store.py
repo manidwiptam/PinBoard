@@ -72,6 +72,16 @@ def verify_password(user, password):
     return check_password_hash(user["password_hash"], password)
 
 
+def update_user_password(user_id, new_password):
+    password_hash = generate_password_hash(new_password)
+    with db_cursor(commit=True) as cursor:
+        cursor.execute(
+            "UPDATE users SET password_hash = %s WHERE id = %s",
+            (password_hash, int(user_id)),
+        )
+        return cursor.rowcount > 0
+
+
 def sanitize_user(user):
     if not user:
         return None

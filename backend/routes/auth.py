@@ -5,8 +5,9 @@ from services.auth_store import (
     create_user,
     find_user_by_email,
     find_user_by_id,
-    verify_password,
     sanitize_user,
+    update_user_password,
+    verify_password,
 )
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
@@ -102,3 +103,27 @@ def me():
     if not user:
         return jsonify({"error": "User not found."}), 404
     return jsonify({"user": sanitize_user(user)}), 200
+
+
+@auth_bp.patch("/password")
+@jwt_required()
+def change_password():
+    user_id = get_jwt_identity()
+    user = find_user_by_id(user_id)
+    if not user:
+        return jsonify({"error": "User not found."}), 404
+
+    data = request.get_json(silent=True) or {}
+    current_password = data.get("current_password") or ""
+    new_password = data.get("new_password") or ""
+    confirm_password = data.get("confirm_password") or ""
+
+    if not current_password or not verify_password(user, current_password):
+        return jsonify({"error": "Current password is incorrect."}), 401
+    if len(new_password) < 8:
+        return jsonify({"error": "New password must be at least 8 characters."}), 400
+    if new_password != confirm_password:
+        return jsonify({"error": "New passwords do not match."}), 400
+
+    update_user_password(user_id, new_password)
+    return jsonify({"message": "Password updated successfully."}), 200
