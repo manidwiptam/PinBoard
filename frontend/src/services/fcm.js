@@ -2,6 +2,8 @@ import { initializeApp, getApps } from "firebase/app";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
 import { apiRequest } from "../api/client";
 
+let _foregroundListenerAttached = false;
+
 export function isFirebaseConfigured() {
   return Boolean(
     import.meta.env.VITE_FIREBASE_API_KEY &&
@@ -27,45 +29,69 @@ function getFirebaseMessagingInstance() {
   return getMessaging(app);
 }
 
-export async function registerFcmPushToken() {
-  if (!("Notification" in window)) {
-    return { supported: false, permission: "denied", registered: false };
-  }
+function attachForegroundListener(messaging) {
+  if (_foregroundListenerAttached || !messaging) return;
+  _foregroundListenerAttached = true;
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    return { supported: true, permission, registered: false };
-  }
-
-  if (!isFirebaseConfigured() || !("serviceWorker" in navigator)) {
-    return { supported: true, permission, registered: false };
-  }
-
-  const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
-  const messaging = getFirebaseMessagingInstance();
-  if (!messaging) {
-    return { supported: true, permission, registered: false };
-  }
-
-  const fcmToken = await getToken(messaging, {
-    vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
-    serviceWorkerRegistration: registration,
+  onMessage(messaging, (payload) => {
+    const title = payload.notification?.title || "PinBoard Notice";
+    const body = payload.notification?.body || "A new notice has been published.";
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(title, { body });
+    }
   });
+}
 
-  if (fcmToken) {
+export async function registerFcmPushToken({ askPermission = true } = {}) {
+  if (!("Notification" in window)) {
+    return { supported: false, permission: "denied", registered: false, error: "Browser does not support notifications." };
+  }
+
+  let permission = Notification.permission;
+  if (permission !== "granted" && askPermission) {
+    permission = await Notification.requestPermission();
+  }
+  if (permission !== "granted") {
+    return { supported: true, permission, registered: false, error: "" };
+  }
+
+  if (!isFirebaseConfigured()) {
+    return { supported: true, permission, registered: false, error: "Firebase Web config is not set." };
+  }
+  if (!("serviceWorker" in navigator)) {
+    return { supported: true, permission, registered: false, error: "Service workers are not supported in this browser." };
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    const messaging = getFirebaseMessagingInstance();
+    if (!messaging) {
+      return { supported: true, permission, registered: false, error: "Firebase messaging failed to initialize." };
+    }
+
+    const fcmToken = await getToken(messaging, {
+      vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration: registration,
+    });
+
+    if (!fcmToken) {
+      return { supported: true, permission, registered: false, error: "Could not obtain FCM token." };
+    }
+
     await apiRequest("/notifications/fcm-token", {
       method: "POST",
       body: JSON.stringify({ fcm_token: fcmToken }),
     });
-    onMessage(messaging, (payload) => {
-      const title = payload.notification?.title || "PinBoard Notice";
-      const body = payload.notification?.body || "";
-      if (Notification.permission === "granted") {
-        new Notification(title, { body });
-      }
-    });
-    return { supported: true, permission, registered: true };
+    attachForegroundListener(messaging);
+    return { supported: true, permission, registered: true, error: "" };
+  } catch (err) {
+    return { supported: true, permission, registered: false, error: err.message || "Failed to register push notifications." };
   }
+}
 
-  return { supported: true, permission, registered: false };
+export async function syncFcmIfGranted() {
+  if (!("Notification" in window) || Notification.permission !== "granted") {
+    return null;
+  }
+  return registerFcmPushToken({ askPermission: false });
 }

@@ -16,6 +16,8 @@ export default function Notifications() {
   const [permissionState, setPermissionState] = useState(
     typeof Notification !== "undefined" ? Notification.permission : "default"
   );
+  const [pushRegistered, setPushRegistered] = useState(false);
+  const [pushMessage, setPushMessage] = useState("");
 
   const loadNotifications = useCallback(() => {
     if (!user) return;
@@ -59,8 +61,15 @@ export default function Notifications() {
   }
 
   async function handleEnablePush() {
+    setPushMessage("");
     const res = await registerFcmPushToken();
     setPermissionState(res.permission);
+    setPushRegistered(res.registered);
+    if (res.registered) {
+      setPushMessage("Browser push notifications enabled for this device.");
+    } else if (res.error) {
+      setPushMessage(res.error);
+    }
   }
 
   return (
@@ -78,7 +87,7 @@ export default function Notifications() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {permissionState !== "granted" && (
+            {(permissionState !== "granted" || !pushRegistered) && (
               <button
                 type="button"
                 onClick={handleEnablePush}
@@ -101,6 +110,12 @@ export default function Notifications() {
             )}
           </div>
         </div>
+
+        {pushMessage && (
+          <div className="mb-4 p-2.5 rounded bg-white/90 text-stone-800 text-xs font-medium shadow">
+            {pushMessage}
+          </div>
+        )}
 
         {fetching ? (
           <p className="text-sm text-emerald-100">Loading notifications...</p>

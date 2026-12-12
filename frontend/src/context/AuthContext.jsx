@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { apiRequest, getStoredToken, setStoredToken } from "../api/client";
+import { syncFcmIfGranted } from "../services/fcm";
 
 const AuthContext = createContext(null);
 
@@ -12,7 +13,10 @@ export function AuthProvider({ children }) {
     if (!token) return;
 
     apiRequest("/auth/me")
-      .then((data) => setUser(data.user))
+      .then((data) => {
+        setUser(data.user);
+        syncFcmIfGranted();
+      })
       .catch(() => {
         setStoredToken(null);
         setUser(null);
@@ -27,6 +31,7 @@ export function AuthProvider({ children }) {
     });
     setStoredToken(data.access_token);
     setUser(data.user);
+    syncFcmIfGranted();
     return data.user;
   }
 
