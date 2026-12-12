@@ -5,6 +5,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from db import db_cursor
 
 
+class DuplicateUserError(Exception):
+    pass
+
+
 def _utc_now_naive():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -41,8 +45,15 @@ def create_user(*, full_name, email, password, role="student", academic_year=Non
                 ),
             )
             user_id = cursor.lastrowid
-    except pymysql.err.IntegrityError:
-        return None
+    except pymysql.err.IntegrityError as err:
+        msg = str(err).lower()
+        if "student_id" in msg:
+            raise DuplicateUserError("This Student ID / Roll Number is already registered.")
+        if "employee_id" in msg:
+            raise DuplicateUserError("This Teacher ID / Employee ID is already registered.")
+        if "email" in msg:
+            raise DuplicateUserError("An account with this email already exists.")
+        raise DuplicateUserError("An account with these details already exists.")
 
     return sanitize_user(find_user_by_id(user_id))
 

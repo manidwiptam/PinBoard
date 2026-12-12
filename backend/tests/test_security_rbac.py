@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from flask_jwt_extended import create_access_token
 from app import create_app
+from services.auth_store import DuplicateUserError
 
 
 class SecurityRBACTests(unittest.TestCase):
@@ -170,6 +171,22 @@ class SecurityRBACTests(unittest.TestCase):
         self.assertEqual(res.headers.get("X-Content-Type-Options"), "nosniff")
         self.assertEqual(res.headers.get("X-Frame-Options"), "DENY")
         self.assertEqual(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+
+    @patch("routes.auth.create_user")
+    def test_duplicate_roll_number_returns_specific_error(self, mock_create):
+        mock_create.side_effect = DuplicateUserError("This Student ID / Roll Number is already registered.")
+        res = self.client.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Another Student",
+                "email": "new@college.edu",
+                "password": "password123",
+                "academic_year": 1,
+                "student_id": "S-101",
+            },
+        )
+        self.assertEqual(res.status_code, 409)
+        self.assertEqual(res.get_json()["error"], "This Student ID / Roll Number is already registered.")
 
 
 if __name__ == "__main__":

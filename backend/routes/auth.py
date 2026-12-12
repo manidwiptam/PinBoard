@@ -2,6 +2,7 @@ import re
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from services.auth_store import (
+    DuplicateUserError,
     create_user,
     find_user_by_email,
     find_user_by_id,
@@ -44,14 +45,18 @@ def register_student():
         return jsonify({"error": "Academic year must be 1, 2, 3, or 4."}), 400
 
     # Public registration always creates a student account.
-    user = create_user(
-        full_name=full_name,
-        email=email,
-        password=password,
-        role="student",
-        academic_year=academic_year,
-        student_id=student_id,
-    )
+    try:
+        user = create_user(
+            full_name=full_name,
+            email=email,
+            password=password,
+            role="student",
+            academic_year=academic_year,
+            student_id=student_id,
+        )
+    except DuplicateUserError as err:
+        return jsonify({"error": str(err)}), 409
+
     if not user:
         return jsonify({"error": "An account with this email already exists."}), 409
 

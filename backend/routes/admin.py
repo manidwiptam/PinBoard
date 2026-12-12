@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import create_access_token, get_jwt_identity
 from services.auth_store import (
+    DuplicateUserError,
     create_invitation,
     create_user,
     get_invitation_by_token,
@@ -105,13 +106,17 @@ def accept_invitation(token):
     if password != confirm_password:
         return jsonify({"error": "Passwords do not match."}), 400
 
-    user = create_user(
-        full_name=full_name,
-        email=email,
-        password=password,
-        role="admin",
-        employee_id=employee_id,
-    )
+    try:
+        user = create_user(
+            full_name=full_name,
+            email=email,
+            password=password,
+            role="admin",
+            employee_id=employee_id,
+        )
+    except DuplicateUserError as err:
+        return jsonify({"error": str(err)}), 409
+
     if not user:
         return jsonify({"error": "An account with this email already exists."}), 409
 
