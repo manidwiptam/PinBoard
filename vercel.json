@@ -18,7 +18,7 @@
       }
     },
     {
-      "source": "/((?!api/|firebase-messaging-sw\\.js).*)",
+      "source": "/(.*)",
       "destination": {
         "service": "frontend"
       }
