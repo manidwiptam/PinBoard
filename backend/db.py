@@ -1,4 +1,5 @@
 import os
+import ssl
 from contextlib import contextmanager
 import pymysql
 from pymysql.cursors import DictCursor
@@ -19,6 +20,12 @@ def get_connection(include_db=True):
         kwargs["database"] = Config.MYSQL_DATABASE
     if Config.MYSQL_SSL_CA:
         kwargs["ssl"] = {"ca": Config.MYSQL_SSL_CA}
+    elif (
+        Config.MYSQL_PORT == 4000
+        or "tidbcloud.com" in Config.MYSQL_HOST
+        or os.getenv("MYSQL_SSL", "").lower() == "true"
+    ):
+        kwargs["ssl"] = ssl.create_default_context()
     return pymysql.connect(**kwargs)
 
 
