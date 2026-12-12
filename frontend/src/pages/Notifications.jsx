@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { Bell, CheckCheck } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import { isFirebaseConfigured, requestBrowserNotificationPermission } from "../services/fcm";
+import { isFirebaseConfigured, registerFcmPushToken } from "../services/fcm";
 import NoticeModal from "../components/NoticeModal";
 
 export default function Notifications() {
@@ -59,7 +59,7 @@ export default function Notifications() {
   }
 
   async function handleEnablePush() {
-    const res = await requestBrowserNotificationPermission();
+    const res = await registerFcmPushToken();
     setPermissionState(res.permission);
   }
 
