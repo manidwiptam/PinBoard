@@ -1,3 +1,4 @@
+import json
 import os
 from config import Config
 from db import db_cursor
@@ -7,15 +8,20 @@ _firebase_app = None
 
 def _get_firebase_messaging():
     global _firebase_app
+    cred_json = Config.FIREBASE_CREDENTIALS_JSON
     cred_path = Config.FIREBASE_CREDENTIALS_PATH
-    if not cred_path or not os.path.exists(cred_path):
+
+    if not cred_json and (not cred_path or not os.path.exists(cred_path)):
         return None
     try:
         import firebase_admin
         from firebase_admin import credentials, messaging
 
         if _firebase_app is None:
-            cred = credentials.Certificate(cred_path)
+            if cred_json:
+                cred = credentials.Certificate(json.loads(cred_json))
+            else:
+                cred = credentials.Certificate(cred_path)
             _firebase_app = firebase_admin.initialize_app(cred)
         return messaging
     except Exception:
