@@ -25,7 +25,12 @@ def get_connection(include_db=True):
         or "tidbcloud.com" in Config.MYSQL_HOST
         or os.getenv("MYSQL_SSL", "").lower() == "true"
     ):
-        kwargs["ssl"] = ssl.create_default_context()
+        try:
+            import certifi
+
+            kwargs["ssl"] = {"ca": certifi.where()}
+        except ImportError:
+            kwargs["ssl"] = ssl.create_default_context()
     return pymysql.connect(**kwargs)
 
 
