@@ -44,7 +44,7 @@ def create_app():
     def db_unavailable(_err):
         return jsonify({"error": "Cannot connect to MySQL. Ensure local MySQL Server is running and backend/.env is configured."}), 503
 
-    if not app.config.get("TESTING"):
+    if not app.config.get("TESTING") and not os.getenv("VERCEL"):
         if not app.debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
             start_archiver_scheduler()
 

@@ -34,10 +34,17 @@ def get_admins():
     return jsonify({"admins": list_admins()}), 200
 
 
+def _public_base_url():
+    configured = (current_app.config.get("FRONTEND_URL") or "").split(",")[0].strip().rstrip("/")
+    if not configured or ("localhost" in configured and request.host and "localhost" not in request.host):
+        return request.host_url.rstrip("/")
+    return configured
+
+
 @admin_bp.get("/invitations")
 @admin_required
 def get_invitations():
-    base_url = current_app.config["FRONTEND_URL"].rstrip("/")
+    base_url = _public_base_url()
     items = []
     for inv in list_invitations():
         items.append({**inv, "invite_url": f"{base_url}/admin/invite/{inv['token']}"})
@@ -49,7 +56,7 @@ def get_invitations():
 def generate_invitation():
     admin_id = get_jwt_identity()
     inv = create_invitation(created_by_id=admin_id)
-    base_url = current_app.config["FRONTEND_URL"].rstrip("/")
+    base_url = _public_base_url()
     return (
         jsonify(
             {

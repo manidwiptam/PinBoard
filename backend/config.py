@@ -30,7 +30,11 @@ class Config:
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, os.getenv("UPLOAD_FOLDER", "uploads"))
+    _upload_dir = os.getenv("UPLOAD_FOLDER", "uploads")
+    if os.getenv("VERCEL") and not os.path.isabs(_upload_dir):
+        UPLOAD_FOLDER = os.path.join("/tmp", _upload_dir)
+    else:
+        UPLOAD_FOLDER = os.path.join(BASE_DIR, _upload_dir)
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH_MB", "10")) * 1024 * 1024
 
     FIREBASE_CREDENTIALS_PATH = os.getenv("FIREBASE_CREDENTIALS_PATH", "")
