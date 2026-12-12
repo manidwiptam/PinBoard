@@ -7,9 +7,13 @@ import { useAuth } from "../context/AuthContext";
 export default function Dashboard() {
   const { user, loading } = useAuth();
   const [stats, setStats] = useState({ active: 0, pinned: 0, archived: 0 });
+  const [fetching, setFetching] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!user) return;
+    setFetching(true);
+    setError("");
     Promise.all([
       apiRequest("/notices"),
       apiRequest("/notices?archived=true"),
@@ -22,7 +26,8 @@ export default function Dashboard() {
           archived: (archRes.notices || []).length,
         });
       })
-      .catch(() => {});
+      .catch((err) => setError(err.message || "Failed to load dashboard stats."))
+      .finally(() => setFetching(false));
   }, [user]);
 
   if (loading) return null;
@@ -42,18 +47,24 @@ export default function Dashboard() {
             {!isAdmin && user.academic_year ? ` • Academic Year ${user.academic_year}` : ""}
           </p>
 
+          {error && (
+            <div className="mt-4 p-2.5 rounded bg-red-100 border border-red-300 text-red-800 text-xs font-medium">
+              {error}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
             <div className="p-4 rounded bg-white/80 border border-stone-200">
               <p className="text-xs uppercase font-semibold text-stone-500">Active Notices</p>
-              <p className="text-2xl font-bold mt-1">{stats.active}</p>
+              <p className="text-2xl font-bold mt-1">{fetching ? "—" : stats.active}</p>
             </div>
             <div className="p-4 rounded bg-white/80 border border-stone-200">
               <p className="text-xs uppercase font-semibold text-stone-500">Pinned Notices</p>
-              <p className="text-2xl font-bold mt-1">{stats.pinned}</p>
+              <p className="text-2xl font-bold mt-1">{fetching ? "—" : stats.pinned}</p>
             </div>
             <div className="p-4 rounded bg-white/80 border border-stone-200">
               <p className="text-xs uppercase font-semibold text-stone-500">Archived Notices</p>
-              <p className="text-2xl font-bold mt-1">{stats.archived}</p>
+              <p className="text-2xl font-bold mt-1">{fetching ? "—" : stats.archived}</p>
             </div>
           </div>
 
