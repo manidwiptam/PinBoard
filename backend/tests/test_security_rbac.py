@@ -165,6 +165,12 @@ class SecurityRBACTests(unittest.TestCase):
         self.assertEqual(res_ok.status_code, 200)
         mock_update.assert_called_once_with("10", "newpassword1")
 
+    def test_security_headers_present(self):
+        res = self.client.get("/api/health")
+        self.assertEqual(res.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(res.headers.get("X-Frame-Options"), "DENY")
+        self.assertEqual(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,7 @@ from services.auth_store import (
     update_user_password,
     verify_password,
 )
+from services.rate_limit import rate_limit
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -59,6 +60,7 @@ def register_student():
 
 
 @auth_bp.post("/login")
+@rate_limit(max_requests=10, window_seconds=300)
 def login():
     data = request.get_json(silent=True) or {}
     email = (data.get("email") or "").strip().lower()
@@ -76,6 +78,7 @@ def login():
 
 
 @auth_bp.post("/admin/login")
+@rate_limit(max_requests=10, window_seconds=300)
 def admin_login():
     data = request.get_json(silent=True) or {}
     email = (data.get("email") or "").strip().lower()

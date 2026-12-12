@@ -125,11 +125,14 @@ def get_invitation_by_token(token):
 
 
 def mark_invitation_used(token, user_id):
+    now = _utc_now_naive()
     with db_cursor(commit=True) as cursor:
         cursor.execute(
-            "UPDATE admin_invitations SET used_at = %s, used_by = %s WHERE token = %s",
-            (_utc_now_naive(), int(user_id), token),
+            "UPDATE admin_invitations SET used_at = %s, used_by = %s "
+            "WHERE token = %s AND used_at IS NULL AND expires_at > %s",
+            (now, int(user_id), token, now),
         )
+        return cursor.rowcount == 1
 
 
 def list_invitations():

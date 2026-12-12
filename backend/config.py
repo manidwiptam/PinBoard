@@ -1,18 +1,31 @@
 import os
+from datetime import timedelta
 from dotenv import load_dotenv
 
 load_dotenv()
 
 
 class Config:
+    FLASK_ENV = os.getenv("FLASK_ENV", "development")
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-jwt-secret-key")
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=int(os.getenv("JWT_EXPIRES_HOURS", "12")))
+
+    if FLASK_ENV == "production" and (
+        SECRET_KEY == "dev-secret-key"
+        or JWT_SECRET_KEY == "dev-jwt-secret-key"
+        or len(JWT_SECRET_KEY) < 32
+    ):
+        raise RuntimeError(
+            "Production requires strong SECRET_KEY and JWT_SECRET_KEY (min 32 chars) in environment."
+        )
 
     MYSQL_HOST = os.getenv("MYSQL_HOST", "127.0.0.1")
     MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
     MYSQL_USER = os.getenv("MYSQL_USER", "root")
     MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
     MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "pinboard_db")
+    MYSQL_SSL_CA = os.getenv("MYSQL_SSL_CA", "")
 
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 

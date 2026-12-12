@@ -17,6 +17,8 @@ def get_connection(include_db=True):
     }
     if include_db:
         kwargs["database"] = Config.MYSQL_DATABASE
+    if Config.MYSQL_SSL_CA:
+        kwargs["ssl"] = {"ca": Config.MYSQL_SSL_CA}
     return pymysql.connect(**kwargs)
 
 

@@ -11,6 +11,7 @@ from services.auth_store import (
     mark_invitation_used,
 )
 from services.decorators import admin_required
+from services.rate_limit import rate_limit
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -72,6 +73,7 @@ def verify_invitation(token):
 
 
 @admin_bp.post("/invitations/<token>/accept")
+@rate_limit(max_requests=10, window_seconds=300)
 def accept_invitation(token):
     inv = get_invitation_by_token(token)
     error, status = _validate_invitation(inv)
@@ -106,6 +108,7 @@ def accept_invitation(token):
     if not user:
         return jsonify({"error": "An account with this email already exists."}), 409
 
-    mark_invitation_used(token, user["id"])
+    if not mark_invitation_used(token, user["id"]):
+        return jsonify({"error": "This invitation is no longer valid."}), 410
     access_token = create_access_token(identity=str(user["id"]))
     return jsonify({"access_token": access_token, "user": user}), 201
