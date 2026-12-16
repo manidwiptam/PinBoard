@@ -9,19 +9,37 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(Boolean(getStoredToken()));
 
   useEffect(() => {
-    const token = getStoredToken();
-    if (!token) return;
-
-    apiRequest("/auth/me")
-      .then((data) => {
-        setUser(data.user);
-        syncFcmIfGranted();
-      })
-      .catch(() => {
-        setStoredToken(null);
+    function syncSession() {
+      const token = getStoredToken();
+      if (!token) {
         setUser(null);
-      })
-      .finally(() => setLoading(false));
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      apiRequest("/auth/me")
+        .then((data) => {
+          setUser(data.user);
+          syncFcmIfGranted();
+        })
+        .catch(() => {
+          setStoredToken(null);
+          setUser(null);
+        })
+        .finally(() => setLoading(false));
+    }
+
+    if (getStoredToken()) {
+      syncSession();
+    }
+
+    function handleStorage(e) {
+      if (e.key === "pinboard_token") {
+        syncSession();
+      }
+    }
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   async function login(email, password) {
